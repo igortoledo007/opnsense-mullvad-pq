@@ -63,9 +63,18 @@ the PSK, and a tunnel with a PSK and no handshake for 5 minutes is restarted.
 To undo: remove the cron file and run `configctl wireguard restart <instance uuid>`. Nothing is written to
 `config.xml`.
 
+## Tested versions
+
+| OPNsense | Result |
+|---|---|
+| 26.7.10p2 (amd64) | Installed and measured here (see below). |
+| 26.7.11 (amd64) | Kept working across the update: after the reboot both tunnels had the PSK back in about 3 minutes, with no manual step. |
+
+Not tested on any other version or architecture.
+
 ## Measured
 
-OPNsense 26.7.10, two Mullvad tunnels, `cme-mlkem`:
+OPNsense 26.7.10p2, two Mullvad tunnels, `cme-mlkem`:
 
 | | 7 ms tunnel | 240 ms tunnel |
 |---|---|---|
