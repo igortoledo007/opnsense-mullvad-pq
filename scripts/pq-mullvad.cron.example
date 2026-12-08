@@ -1,0 +1,5 @@
+# /usr/local/etc/cron.d/pq-mullvad.cron
+# Re-applies the post-quantum PSK on Mullvad tunnels after every WireGuard restart.
+SHELL=/bin/sh
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin
+* * * * * root /usr/bin/lockf -t 0 /var/run/pq-mullvad.lock /usr/local/opnsense/scripts/pq-mullvad/pq-all.sh >/dev/null 2>&1

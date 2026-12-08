@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# pq-all.sh: called by cron under lockf. One tunnel at a time, because every
+# negotiation needs the host route to the relay API for itself.
+# Replace the interface names and instance UUIDs with your own
+# (VPN > WireGuard > Instances; the UUID is in the edit URL or in config.xml).
+D=/usr/local/opnsense/scripts/pq-mullvad
+# In-tunnel address of the relay API, without the port: the default of the
+# -api-address flag of mullvad-upgrade-tunnel (DefaultAPIAddress in
+# ephemeralpeer.go, https://github.com/mullvad/wgephemeralpeer).
+PQ_API=""
+export PQ_API
+$D/pq-upgrade.sh wg0 00000000-0000-4000-8000-000000000000
+# $D/pq-upgrade.sh wg1 00000000-0000-4000-8000-000000000001
+exit 0

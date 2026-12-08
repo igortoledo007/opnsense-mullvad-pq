@@ -1,0 +1,102 @@
+# opnsense-mullvad-pq
+
+Post-quantum pre-shared keys for Mullvad WireGuard tunnels on OPNsense (FreeBSD).
+
+> Independent project, not affiliated with or supported by Mullvad VPN AB, the OPNsense project or Deciso B.V.
+> Experimental: read the caveats before using it on a firewall you depend on.
+
+## Why
+
+The WireGuard handshake uses X25519 only, so recorded traffic could be decrypted by a future quantum computer
+("harvest now, decrypt later"). The protocol's answer is the optional pre-shared key. Mullvad negotiates such a key
+through post-quantum KEMs over a gRPC API inside the tunnel and installs it on an *ephemeral peer*. Their tool for
+static configurations, [`mullvad-upgrade-tunnel`](https://github.com/mullvad/wgephemeralpeer), does not fit OPNsense:
+
+- it does not build for FreeBSD without cgo (the `wgctrl` FreeBSD backend needs `libnv`);
+- it rewrites the interface itself and expects `wg-quick` with `PostUp`, while on OPNsense the interface is owned by
+  `config.xml` and every restart or WAN failover puts the original key back.
+
+## What is here
+
+| Path | What it does |
+|---|---|
+| `pqpsk/` | Small pure-Go helper. Registers the ephemeral peer on the relay (same protobuf API as the Mullvad tool) and prints the ephemeral private key and the PSK. Never touches the interface. |
+| `scripts/pq-upgrade.sh` | Idempotent script for one tunnel: negotiates when the peer has no PSK, applies with `wg set`, verifies the new handshake, falls back to the classical tunnel on failure. |
+| `scripts/pq-all.sh.example` | Wrapper that runs the tunnels one at a time. |
+| `scripts/pq-mullvad.cron.example` | Cron entry, every minute, under `lockf`. |
+
+The PSK is the XOR of the shared secrets of Classic McEliece 460896 and ML-KEM-1024 (`-kem cme-mlkem`, the default),
+or ML-KEM-1024 alone (`-kem mlkem`). The script tries `cme-mlkem` first and falls back to `mlkem` when that fails
+for any reason, a timeout included; the log line says which one is active. It is mixed into the normal WireGuard handshake, so the session is never weaker
+than the classical one.
+
+## Build
+
+Go 1.26 or newer, on any OS:
+
+```sh
+cd pqpsk
+CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o pqpsk .
+```
+
+## Install on OPNsense
+
+```sh
+mkdir -p /usr/local/opnsense/scripts/pq-mullvad
+# copy pqpsk, pq-upgrade.sh and pq-all.sh (from the example, with PQ_API, your interfaces and instance UUIDs)
+chmod 755 /usr/local/opnsense/scripts/pq-mullvad/*
+# try one tunnel by hand first
+PQ_API=<relay API address> /usr/local/opnsense/scripts/pq-mullvad/pq-upgrade.sh wg0 <instance uuid>
+wg show wg0 preshared-keys          # must not say (none)
+grep pq-mullvad /var/log/system/latest.log
+# then enable the cron job
+cp scripts/pq-mullvad.cron.example /usr/local/etc/cron.d/pq-mullvad.cron   # from this repository
+```
+
+`PQ_API` is the in-tunnel address of the relay API, without the port (`PQ_API_PORT`, default 1337): the default of
+the `-api-address` flag of `mullvad-upgrade-tunnel` (`DefaultAPIAddress` in `ephemeralpeer.go` of
+[mullvad/wgephemeralpeer](https://github.com/mullvad/wgephemeralpeer)). It is deliberately not hardcoded here.
+
+The tunnel needs persistent keepalive or gateway monitoring: the script waits for a new handshake after applying
+the PSK, and a tunnel with a PSK and no handshake for 5 minutes is restarted.
+
+To undo: remove the cron file and run `configctl wireguard restart <instance uuid>`. Nothing is written to
+`config.xml`.
+
+## Measured
+
+OPNsense 26.7.10, two Mullvad tunnels, `cme-mlkem`:
+
+| | 7 ms tunnel | 240 ms tunnel |
+|---|---|---|
+| Full negotiation against the real relay | 1.5 s | 3.5 s |
+| Handshake after applying the PSK | 1 s | 1 s |
+| Rekeys (every 2 min) with the PSK | working, 0% loss | working, 0% loss |
+
+After a deliberate restart of one instance the PSK was back in about 15 seconds.
+
+## Caveats
+
+- Tested for hours, not weeks. A real WAN failover has not been observed with it yet.
+- Mullvad does not document how long an ephemeral peer stays valid. The script restarts the instance when a tunnel
+  with PSK has no handshake for 5 minutes, and negotiates again.
+- After every WireGuard restart the tunnel is classical for up to about a minute, until cron runs.
+- If the negotiation or any later step fails the tunnel stays up without the PSK (fail open) and the script retries
+  after 10 minutes.
+  Check the `pq-mullvad` tag in the system log.
+- The files live outside `config.xml`: a firmware update may remove them and they are not in the configuration backup.
+- Each tunnel must have exactly one peer.
+- With more than one Mullvad tunnel, the in-tunnel API address is the same in all of them; the script points the
+  host route at the tunnel being upgraded for a few seconds (up to about 20 s when the relay does not answer). When
+  there is no host route it adds one and removes it afterwards; that path has not been tested on a live firewall.
+- Mullvad's blog mentions ML-KEM-1024 + HQC-256; the public `wgephemeralpeer` code only has Classic McEliece, Kyber
+  and ML-KEM. This helper supports Classic McEliece and ML-KEM.
+
+## License and credits
+
+GPL-3.0-only, see `LICENSE.md`. No warranty. `pqpsk` is derived from
+[mullvad/wgephemeralpeer](https://github.com/mullvad/wgephemeralpeer) (GPL-3.0) and uses
+[mullvad/rsw-proto](https://github.com/mullvad/rsw-proto) and Mullvad's fork of
+[CIRCL](https://github.com/cloudflare/circl).
+
+Written and tested with the help of Claude (Anthropic), a mix of the Fable 5.2 and Opus 5.5 models.
