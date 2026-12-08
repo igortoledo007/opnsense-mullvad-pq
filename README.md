@@ -84,9 +84,24 @@ OPNsense 26.7.10p2, two Mullvad tunnels, `cme-mlkem`:
 
 After a deliberate restart of one instance the PSK was back in about 15 seconds.
 
+### Simulated WAN failover
+
+The primary WAN gateway was forced down in the OPNsense configuration (the link itself stayed up), so the firewall
+moved to the second WAN, and then it was brought back. Same two tunnels, 26.7.10p2:
+
+| | Primary to backup | Back to primary |
+|---|---|---|
+| Default route on the other WAN | under 25 s | under 20 s |
+| Tunnels up again after the WireGuard restart (without PSK) | about 10 s | about 10 s |
+| PSK negotiated again on both tunnels | about 60 s after the restart | about 60 s after the restart |
+
+So each switch leaves a window of about one minute in which the tunnels run with the classic handshake only, until
+the next cron run. No negotiation failed.
+
 ## Caveats
 
-- Tested for hours, not weeks. A real WAN failover has not been observed with it yet.
+- Tested for hours, not weeks. The WAN failover above was simulated; a physical loss of the primary link has not been
+  observed with it yet.
 - Mullvad does not document how long an ephemeral peer stays valid. The script restarts the instance when a tunnel
   with PSK has no handshake for 5 minutes, and negotiates again.
 - After every WireGuard restart the tunnel is classical for up to about a minute, until cron runs.
