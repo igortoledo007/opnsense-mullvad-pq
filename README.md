@@ -110,6 +110,9 @@ the next cron run. No negotiation failed.
   Check the `pq-mullvad` tag in the system log.
 - The files live outside `config.xml`: a firmware update may remove them and they are not in the configuration backup.
 - Each tunnel must have exactly one peer.
+- VPN > WireGuard > Status shows the interface row of an upgraded tunnel without a name. The upgrade replaces the
+  private key of the interface with an ephemeral one, and the page looks the name up by the configured public key.
+  It is cosmetic: the Device column still identifies the instance.
 - With more than one Mullvad tunnel, the in-tunnel API address is the same in all of them; the script points the
   host route at the tunnel being upgraded for a few seconds (up to about 20 s when the relay does not answer). When
   there is no host route it adds one and removes it afterwards; that path has not been tested on a live firewall.
