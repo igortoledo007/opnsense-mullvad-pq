@@ -24,6 +24,7 @@ static configurations, [`mullvad-upgrade-tunnel`](https://github.com/mullvad/wge
 | `scripts/pq-upgrade.sh` | Idempotent script for one tunnel: negotiates when the peer has no PSK, applies with `wg set`, verifies the new handshake, falls back to the classical tunnel on failure. |
 | `scripts/pq-all.sh.example` | Wrapper that runs the tunnels one at a time. |
 | `scripts/pq-mullvad.cron.example` | Cron entry, every minute, under `lockf`. |
+| `patches/wireguard-status-instance-name.diff` | Optional patch for the OPNsense status page, see [Status page](#status-page). |
 
 The PSK is the XOR of the shared secrets of Classic McEliece 460896 and ML-KEM-1024 (`-kem cme-mlkem`, the default),
 or ML-KEM-1024 alone (`-kem mlkem`). The script tries `cme-mlkem` first and falls back to `mlkem` when that fails
@@ -62,6 +63,26 @@ the PSK, and a tunnel with a PSK and no handshake for 5 minutes is restarted.
 
 To undo: remove the cron file and run `configctl wireguard restart <instance uuid>`. Nothing is written to
 `config.xml`.
+
+## Status page
+
+After the upgrade, VPN > WireGuard > Status shows the interface row of the tunnel with an empty name. The upgrade
+replaces the private key of the interface with an ephemeral one, and the page looks the name up by device and
+configured public key. Nothing is wrong with the tunnel, and the Device column still identifies the instance.
+
+`patches/wireguard-status-instance-name.diff` is an optional four-line change to an OPNsense core file
+(`ServiceController.php` of the WireGuard API, 2-Clause BSD): when that lookup fails for an interface row, the
+instance name of the device is used. Peer rows are not touched.
+
+```sh
+cd /usr/local
+cp opnsense/mvc/app/controllers/OPNsense/Wireguard/Api/ServiceController.php /root/ServiceController.php.orig
+patch -C -p2 < /path/to/wireguard-status-instance-name.diff   # dry run
+patch -p2 < /path/to/wireguard-status-instance-name.diff
+```
+
+Reload the status page afterwards. To undo, run the same `patch` command with `-R`, or copy the saved file back. It
+is a local change to a file owned by the `opnsense` package: a firmware update overwrites it. Made against 26.7.11.
 
 ## Tested versions
 
@@ -110,9 +131,8 @@ the next cron run. No negotiation failed.
   Check the `pq-mullvad` tag in the system log.
 - The files live outside `config.xml`: a firmware update may remove them and they are not in the configuration backup.
 - Each tunnel must have exactly one peer.
-- VPN > WireGuard > Status shows the interface row of an upgraded tunnel without a name. The upgrade replaces the
-  private key of the interface with an ephemeral one, and the page looks the name up by the configured public key.
-  It is cosmetic: the Device column still identifies the instance.
+- VPN > WireGuard > Status shows the interface row of an upgraded tunnel without a name. It is cosmetic, see
+  [Status page](#status-page).
 - With more than one Mullvad tunnel, the in-tunnel API address is the same in all of them; the script points the
   host route at the tunnel being upgraded for a few seconds (up to about 20 s when the relay does not answer). When
   there is no host route it adds one and removes it afterwards; that path has not been tested on a live firewall.

@@ -1,0 +1,13 @@
+--- a/src/opnsense/mvc/app/controllers/OPNsense/Wireguard/Api/ServiceController.php
++++ b/src/opnsense/mvc/app/controllers/OPNsense/Wireguard/Api/ServiceController.php
+@@ -94,6 +94,10 @@
+                     $record['name'] = $key_descriptions[$key];
+                 }
+             }
++            if (empty($record['name']) && $record['type'] === 'interface' && !empty($ifnames[$record['if']])) {
++                /* running key may differ from the configured one (rotated at runtime), use the instance name */
++                $record['name'] = $ifnames[$record['if']];
++            }
+ 
+             if (!empty($record['latest-handshake'])) {
+                 $record['latest-handshake-age'] = time() - (int)$record['latest-handshake'];
