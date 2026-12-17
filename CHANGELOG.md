@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 - 2026-12-16 (proposed, not tagged)
+## 1.1.0 - 2026-12-16
 
 - `pq-upgrade.sh` no longer restarts the WireGuard instance to go back to the classical tunnel. The three calls to
   `configctl wireguard restart` were replaced by a peer recreation: the peer is removed with `wg set`, the pf states
