@@ -1,5 +1,7 @@
 # opnsense-mullvad-pq
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=igortoledo007_opnsense-mullvad-pq&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=igortoledo007_opnsense-mullvad-pq)
+
 Post-quantum pre-shared keys for Mullvad WireGuard tunnels on OPNsense (FreeBSD).
 
 > Independent project, not affiliated with or supported by Mullvad VPN AB, the OPNsense project or Deciso B.V.
