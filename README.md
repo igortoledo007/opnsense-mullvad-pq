@@ -39,7 +39,7 @@ Go 1.26 or newer, on any OS:
 
 ```sh
 cd pqpsk
-CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o pqpsk .
+CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "-s -w -buildid=" -o pqpsk .
 ```
 
 ## Install on OPNsense
@@ -120,8 +120,8 @@ is a local change to a file owned by the `opnsense` package: a firmware update o
 Not tested on any other version or architecture.
 
 `pqpsk` follows the dependencies of `wgephemeralpeer` 1.0.7 (`x/net` 0.64.0, `x/crypto` 0.60.0, `x/sys` 0.50.0,
-`x/text` 0.44.0; gRPC 1.83.2 and the CIRCL fork were already the same). The binary in use was built with Go 1.27.5 and
-`govulncheck` reports nothing reachable in it. The previous build had four reachable findings in `x/net`, all denial
+`x/text` 0.44.0 and the CIRCL fork), except gRPC, which is at 1.86.0 (1.0.7 uses 1.83.2). The release binary is
+built with Go 1.27.5 and `govulncheck` reports nothing reachable in it. The previous build had four reachable findings in `x/net`, all denial
 of service in HTTP/2 (GO-2026-6617, GO-2026-6612, GO-2026-6611, GO-2026-6603).
 
 ## Measured

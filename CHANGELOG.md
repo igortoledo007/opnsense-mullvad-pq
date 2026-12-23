@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 - 2026-12-22
+
+- `pqpsk`: gRPC 1.86.0 (was 1.83.2), with `protobuf` 1.36.12 and the matching `genproto`. A dependency update: no
+  change to the code or to the protocol, and `govulncheck` reported nothing reachable before or after.
+- The release binary is now built without a build id or version control data
+  (`-trimpath -buildvcs=false -ldflags "-s -w -buildid="`, Go 1.27.5), so the same source gives the same bytes.
+- OpenSSF Scorecard, `govulncheck` and Dependabot run on the repository; GitHub Actions are pinned by commit.
+- `SECURITY.md`: how to report a vulnerability.
+
 ## 1.1.0 - 2026-12-16
 
 - `pq-upgrade.sh` no longer restarts the WireGuard instance to go back to the classical tunnel. The three calls to
