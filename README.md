@@ -1,6 +1,6 @@
 # opnsense-mullvad-pq
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=igortoledo007_opnsense-mullvad-pq&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=igortoledo007_opnsense-mullvad-pq)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=igortoledo007_opnsense-mullvad-pq&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=igortoledo007_opnsense-mullvad-pq) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/igortoledo007/opnsense-mullvad-pq/badge)](https://scorecard.dev/viewer/?uri=github.com/igortoledo007/opnsense-mullvad-pq)
 
 Post-quantum pre-shared keys for Mullvad WireGuard tunnels on OPNsense (FreeBSD).
 
